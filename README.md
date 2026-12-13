@@ -9,3 +9,11 @@ right hand = ones, left hand = tens. "Pinch" and two-hand moves have to happen a
 Modes: Finger School, Soroban (gestures), Flash Anzan, Listen & Count, Bead Cards, My Real Soroban.
 
 Deploy: put the files in the repo root → Settings → Pages → branch `main` / root.
+
+## Zainstaluj / Install
+
+https://zondelekpp-wq.github.io/UnicornSoroban/
+
+![QR](qr.png)
+
+Na iPadzie: Safari → Udostępnij → „Do ekranu początkowego”. Na Androidzie: Chrome → ⋮ → „Zainstaluj aplikację”.
