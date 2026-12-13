@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Unicorn Soroban</title>
+<meta name="claude:search" content="A pastel unicorn-themed soroban (Japanese abacus) practice app for children. The child moves beads with swipe gestures, learning which finger and hand to use, and practises Flash Anzan, listening dictation and bead-card games. Mental arithmetic trainer, abacus game.">
+<meta name="theme-color" content="#f6d9ff">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--pink:#ff8fc7;--lav:#b99cf0;--mint:#7fdcc4;--ink:#5a3d7a;--thumb:#ffb547;--index:#a37bff;--L:#2fa985;--R:#e0679b;--card:#ffffffcc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Quicksand","Varela Round",system-ui,sans-serif;color:var(--ink);
+ background:linear-gradient(160deg,#ffe3f1 0%,#efe3ff 45%,#dff6ff 100%) fixed;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body.dark{background:radial-gradient(circle at 50% 30%,#3a2d58,#1d1630 70%) fixed;color:#f4ecff}
+#app{max-width:960px;margin:0 auto;padding:14px 14px 40px;min-height:100%}
+h1,h2,h3{margin:.2em 0}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+.pill{background:var(--card);border-radius:999px;padding:8px 14px;font-weight:800;box-shadow:0 3px 0 #e6cdf5;display:inline-flex;gap:6px;align-items:center}
+body.dark .pill{background:#ffffff18;box-shadow:none}
+.btn{border:0;font:inherit;font-weight:800;font-size:20px;color:var(--ink);background:#fff;border-radius:22px;padding:14px 22px;box-shadow:0 5px 0 #e2c4f3;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #e2c4f3}
+.btn.big{font-size:26px;padding:20px 28px;width:100%}
+.btn.pink{background:linear-gradient(135deg,#ff9fd0,#ffb7a8);color:#fff;box-shadow:0 5px 0 #e07aa9}
+.btn.lav{background:linear-gradient(135deg,#b99cf0,#8fb8ff);color:#fff;box-shadow:0 5px 0 #8a76c9}
+.btn.mint{background:linear-gradient(135deg,#7fdcc4,#9fe6a0);color:#fff;box-shadow:0 5px 0 #4fb39a}
+.btn.small{font-size:16px;padding:9px 14px;border-radius:16px}
+.btn:disabled{opacity:.45}
+.iconbtn{border:0;background:var(--card);font-size:24px;width:52px;height:52px;border-radius:50%;box-shadow:0 4px 0 #e2c4f3;cursor:pointer;color:var(--ink)}
+body.dark .iconbtn{background:#ffffff22;box-shadow:none;color:#fff}
+.card{background:var(--card);border-radius:28px;padding:18px;box-shadow:0 6px 0 #ecd6f7;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{border:0;font:inherit;color:var(--ink);background:#fff;border-radius:26px;padding:16px 10px;box-shadow:0 5px 0 #e2c4f3;cursor:pointer;text-align:center}
+.tile .em{font-size:44px;display:block}
+.tile b{font-size:18px;display:block;margin-top:4px}
+.tile small{opacity:.75}
+.tile:active{transform:translateY(3px)}
+.center{text-align:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.msg{min-height:34px;font-size:22px;font-weight:800;text-align:center;margin:6px 0}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:30px;font-weight:900}
+.chip{background:#fff;border-radius:16px;padding:4px 14px;opacity:.55}
+.chip.cur{opacity:1;background:linear-gradient(135deg,#ffe07a,#ffb7d5);transform:scale(1.15)}
+.chip.done{opacity:.9;background:#d9f7ec}
+.cards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:stretch;min-height:96px}
+.grp{background:#fff;border-radius:20px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;border:4px solid transparent}
+.grp.L{border-color:#bdeedd}.grp.R{border-color:#ffd0e4}
+.grp .lab{font-size:14px;font-weight:800}
+.grp.L .lab{color:var(--L)}.grp.R .lab{color:var(--R)}
+.mv{display:flex;align-items:center;gap:4px;font-weight:900;font-size:20px}
+.tog{align-self:center;font-weight:900;background:#fff4c2;border-radius:14px;padding:6px 10px;font-size:16px}
+.sorohost{width:100%;max-width:560px;margin:0 auto;display:block}
+.sorohost svg{width:100%;height:auto;display:block;touch-action:none}
+.bead{transition:transform .13s ease-out}
+.pulse path{animation:pulse .8s infinite alternate}
+@keyframes pulse{from{filter:none}to{filter:drop-shadow(0 0 6px #ffd23f) brightness(1.15)}}
+.fpop{position:fixed;pointer-events:none;font-size:40px;transform:translate(-50%,-120%);animation:fp .75s forwards;z-index:50;font-weight:900;text-shadow:0 2px 0 #fff}
+@keyframes fp{to{transform:translate(-50%,-220%);opacity:0}}
+.spark{position:fixed;pointer-events:none;font-size:30px;z-index:60;animation:sp 1s forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+.kdisp{font-size:54px;font-weight:900;text-align:center;background:#fff;border-radius:20px;padding:6px;margin:10px auto;max-width:320px;min-height:80px;color:var(--ink)}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto}
+.key{font:inherit;font-size:32px;font-weight:900;border:0;border-radius:20px;padding:14px 0;background:#fff;color:var(--ink);box-shadow:0 4px 0 #d9c2ee}
+.key.ok{background:linear-gradient(135deg,#7fdcc4,#9fe6a0);color:#fff}
+body.dark .key{background:#ffffff1f;color:#fff;box-shadow:none}
+body.dark .kdisp{background:#ffffff14;color:#fff}
+.flashnum{font-size:min(38vw,240px);font-weight:900;text-align:center;min-height:60vh;display:flex;align-items:center;justify-content:center;color:#fff8d6;letter-spacing:2px}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:460px;margin:10px auto}
+.opts .btn{font-size:40px}
+.handopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px;margin:8px auto}
+.handopt{border:0;background:#fff;border-radius:20px;padding:8px 4px;box-shadow:0 4px 0 #e2c4f3;font:inherit;font-weight:800;color:var(--ink);font-size:14px}
+.handopt.L{outline:3px solid #bdeedd}.handopt.R{outline:3px solid #ffd0e4}
+.handopt.good{background:#d9f7ec}.handopt.bad{background:#ffe0e6}
+.overlay{position:fixed;inset:0;background:#5a3d7a55;display:flex;align-items:center;justify-content:center;z-index:40;padding:14px}
+.overlay .card{max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.lesson{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:6px 0}
+.lv{display:inline-block;border-radius:12px;padding:2px 10px;color:#fff;font-weight:900;margin-right:6px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed #ecd6f7;flex-wrap:wrap}
+.set input[type=range]{width:200px}
+.set select,.set input[type=text]{font:inherit;font-size:16px;padding:6px 10px;border-radius:12px;border:2px solid #e2c4f3}
+.heat{display:inline-block;margin:3px;padding:4px 8px;border-radius:10px;font-weight:800;font-size:14px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:90px}
+.bars div{flex:1;background:linear-gradient(#b99cf0,#ff9fd0);border-radius:6px 6px 0 0;min-height:3px}
+.stars{font-size:54px;letter-spacing:6px}
+.rulebox{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;font-size:19px;font-weight:700}
+.handsrow{display:flex;justify-content:center;gap:30px}
+.handsrow div{text-align:center;font-weight:900}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.dots span{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 2px 0 #e2c4f3}
+.dots span.on{background:#ffb7d5}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ================= storage ================= */
+const LS_KEY='unicornSoroban.v1';
+const DEF={name:'Matylda',lang:'en',lesson:'1a',steps:4,problems:5,speed:1.5,strict:true,win:900,beadFlash:false,rate:0.95,voice:true,voiceName:{},pin:null,
+ beads:0,colors:[],streak:0,lastDaily:null,daily:{date:null,done:[]},rules:{},history:[]};
+let S=load();
+function load(){try{const r=JSON.parse(localStorage.getItem(LS_KEY)||'null');return Object.assign({},JSON.parse(JSON.stringify(DEF)),r||{});}catch(e){return JSON.parse(JSON.stringify(DEF));}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
+function today(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return today(d);}
+
+/* ================= i18n ================= */
+const T={en:{
+ daily:'Daily Training',dailySub:'3 little games · about 10 min',dailyDone:'Done for today! 🌈',myLesson:'My lesson',change:'Change',
+ m_fingers:'Finger School',d_fingers:'Which finger?',m_soroban:'Soroban',d_soroban:'Move the beads',m_flash:'Flash Anzan',d_flash:'Count in your head',
+ m_audio:'Listen & Count',d_audio:'The voice reads',m_cards:'Bead Cards',d_cards:'What number?',m_real:'My Real Soroban',d_real:'Fingers on your soroban',
+ lv1:'Beginnings',lv2:'Small Friends',lv3:'Big Friends',lv4:'Family',lv5:'Master',soon:'coming soon',
+ thumb:'thumb',index:'index',pinch:'pinch',L:'Left',R:'Right',ones:'ones',tens:'tens',hundreds:'hundreds',
+ rulesTitle:'Finger rules',
+ r1:'Right hand works on the ones. Left hand works on the tens.',
+ r2:'Thumb pushes the little beads UP.',
+ r3:'Index pulls the little beads DOWN and moves the 5-bead.',
+ r4:'Pinch = thumb and index at the same time.',
+ r5:'When the tens join in, both hands move together!',
+ ready:"I'm ready!",whichFinger:'Which hand and which finger?',
+ ex_thumb:'Thumb pushes little beads UP!',ex_index:'Index pulls little beads down and moves the 5!',ex_pinch:'Up and down at once = pinch!',ex_hand:'Ones = right hand, tens = left hand.',
+ check:'Check',hint:'Hint',reset:'Again',together:'together',
+ pinchMsg:'Pinch! Thumb and index at the same time 🤏',handsMsg:'Both hands at the same time! 🤝',retry:'Let’s do that step again',
+ notYet:'Not yet – look at the finger cards 👀',tip:'Look at the finger cards 👀',gentleNote:'Next time: together!',
+ great:['Super!','Brilliant!','Magic!','Yay!','Wonderful!'],
+ readyQ:'Ready?',start:'Start',answer:'Your answer',listen:'Listen carefully…',noVoice:'This device has no voice. Try another browser.',
+ cardsQ:'What number is on the soroban?',
+ realTake:'Take your soroban!',realClear:'Clear it to zero first.',done:'Done',looksLike:'Does yours look like this?',yes:'Yes!',no:'Not quite',
+ backTo:'Make it look like this again, then try the step:',answerIs:'The answer is',next:'Next',
+ wellDone:'Well done, {name}!',correct:'Correct',avg:'Avg. time',beadsEarned:'Magic beads',again:'Play again',home:'Home',tricky:'Tricky ones',nextGame:'Next game',
+ plus:'plus',minus:'minus',equals:'how much is it?',
+ parent:'Parent zone',pinSet:'Set a 4-digit PIN',pinEnter:'Enter PIN',forgot:'Forgot PIN?',gateQ:'For grown-ups: 12 × 7 = ?',
+ sName:'Child’s name',sLesson:'Lesson (as at school)',sSteps:'Numbers in a problem',sProblems:'Problems per game',sSpeed:'Flash speed (sec per number)',
+ sStrict:'Finger check',strict:'Strict',gentle:'Gentle',strictHelp:'Strict: pinch and two-hand moves must really happen together, otherwise the step repeats.',
+ sWin:'“Together” window',sBead:'Flash beads instead of digits',sRate:'Voice speed',sLang:'Language',
+ stats:'Tricky moves (green = mastered, yellow = practise, red = often wrong)',hist:'Last 14 days',resetP:'Reset progress',resetQ:'Delete all progress?',close:'Close',
+ cat_A:'Simple',cat_B:'Small friend',cat_C:'Big friend',cat_D:'Family',
+ rh:'Right',lh:'Left',bead1:'bead',beads:'beads',
+ up_e:'push up {n}',down_e:'pull down {n}',down_h:'bring down the 5',up_h:'push up the 5',
+ finger_thumb:'thumb',finger_index:'index finger',
+
+ sVoiceSel:'Voice',test:'Test',voiceHelp:'Pick the smoothest voice. On iPad: Settings → Accessibility → Spoken Content → Voices – download an “Enhanced” or “Premium” voice. On Android: Google voice data.',voiceSample:'Hi {name}! Three, plus four, minus two. How much is it?',
+ sVoice:'Voice reads everything (for kids who don’t know written numbers yet)',voiceOn:'Voice on',voiceOff:'Voice off',showOnSoroban:'Show the answer on the soroban',whereNum:'Find the soroban with {n}',repeat:'Listen again',stepIs:'Now',youSaid:'You showed'
+},pl:{
+ daily:'Trening dnia',dailySub:'3 małe gry · ok. 10 min',dailyDone:'Na dziś zrobione! 🌈',myLesson:'Moja lekcja',change:'Zmień',
+ m_fingers:'Szkoła paluszków',d_fingers:'Który palec?',m_soroban:'Soroban',d_soroban:'Przesuwaj koraliki',m_flash:'Flash Anzan',d_flash:'Licz w głowie',
+ m_audio:'Słuchaj i licz',d_audio:'Lektor czyta',m_cards:'Karty koralików',d_cards:'Jaka liczba?',m_real:'Mój soroban',d_real:'Paluszki na sorobanie',
+ lv1:'Fundamenty',lv2:'Mały Przyjaciel',lv3:'Duży Przyjaciel',lv4:'Kombinacje',lv5:'Mistrz',soon:'wkrótce',
+ thumb:'kciuk',index:'wskazujący',pinch:'szczypanie',L:'Lewa',R:'Prawa',ones:'jedności',tens:'dziesiątki',hundreds:'setki',
+ rulesTitle:'Zasady paluszków',
+ r1:'Prawa ręka pracuje na jednościach. Lewa ręka – na dziesiątkach.',
+ r2:'Kciuk dosuwa dolne koraliki W GÓRĘ.',
+ r3:'Wskazujący odsuwa dolne koraliki W DÓŁ i rusza piątką.',
+ r4:'Szczypanie = kciuk i wskazujący jednocześnie.',
+ r5:'Gdy wchodzą dziesiątki, obie ręce ruszają razem!',
+ ready:'Jestem gotowa!',whichFinger:'Która ręka i który palec?',
+ ex_thumb:'Kciuk dosuwa dolne koraliki do góry!',ex_index:'Wskazujący odsuwa dolne w dół i rusza piątką!',ex_pinch:'Góra i dół naraz = szczypanie!',ex_hand:'Jedności = prawa ręka, dziesiątki = lewa.',
+ check:'Sprawdź',hint:'Podpowiedź',reset:'Od nowa',together:'razem',
+ pinchMsg:'Uszczypnij! Kciuk i wskazujący naraz 🤏',handsMsg:'Obie ręce naraz! 🤝',retry:'Zróbmy ten krok jeszcze raz',
+ notYet:'Jeszcze nie – zerknij na karty paluszków 👀',tip:'Zerknij na karty paluszków 👀',gentleNote:'Następnym razem: razem!',
+ great:['Super!','Brawo!','Magicznie!','Hurra!','Cudownie!'],
+ readyQ:'Gotowa?',start:'Start',answer:'Twój wynik',listen:'Słuchaj uważnie…',noVoice:'To urządzenie nie ma lektora. Spróbuj innej przeglądarki.',
+ cardsQ:'Jaka liczba jest na sorobanie?',
+ realTake:'Weź swój soroban!',realClear:'Najpierw go wyzeruj.',done:'Zrobione',looksLike:'Czy Twój wygląda tak?',yes:'Tak!',no:'Nie całkiem',
+ backTo:'Ustaw go znów tak i powtórz krok:',answerIs:'Wynik to',next:'Dalej',
+ wellDone:'Brawo, {name}!',correct:'Poprawnie',avg:'Średni czas',beadsEarned:'Magiczne koraliki',again:'Ćwicz dalej',home:'Menu',tricky:'Te były trudne',nextGame:'Następna gra',
+ plus:'dodać',minus:'odjąć',equals:'ile to jest?',
+ parent:'Strefa rodzica',pinSet:'Ustaw 4-cyfrowy PIN',pinEnter:'Wpisz PIN',forgot:'Nie pamiętasz PIN-u?',gateQ:'Dla dorosłych: 12 × 7 = ?',
+ sName:'Imię dziecka',sLesson:'Lekcja (jak w szkole)',sSteps:'Liczb w działaniu',sProblems:'Zadań w grze',sSpeed:'Tempo Flash (sek. na liczbę)',
+ sStrict:'Pilnowanie paluszków',strict:'Ścisłe',gentle:'Łagodne',strictHelp:'Ścisłe: szczypanie i ruchy obiema rękami muszą być naprawdę jednoczesne, inaczej krok się powtarza.',
+ sWin:'„Razem” = w ciągu',sBead:'Flash: koraliki zamiast cyfr',sRate:'Tempo lektora',sLang:'Język',
+ stats:'Trudne wzory (zielony = opanowane, żółty = do utrwalenia, czerwony = częste błędy)',hist:'Ostatnie 14 dni',resetP:'Wyzeruj postępy',resetQ:'Usunąć wszystkie postępy?',close:'Zamknij',
+ cat_A:'Proste',cat_B:'Mały przyjaciel',cat_C:'Duży przyjaciel',cat_D:'Kombinacja',
+ rh:'Prawy',lh:'Lewy',bead1:'koralik',beads:'koraliki',
+ up_e:'dosuń {n} do belki',down_e:'odsuń {n} od belki',down_h:'dosuń piątkę do belki',up_h:'odsuń piątkę',
+ finger_thumb:'kciuk',finger_index:'wskazujący',
+
+ sVoiceSel:'Głos lektora',test:'Test',voiceHelp:'Wybierz najpłynniejszy głos. iPad: Ustawienia → Dostępność → Treść mówiona → Głosy – pobierz głos „Rozszerzony” lub „Premium”. Android: dane głosowe Google.',voiceSample:'Cześć {name}! Trzy, dodać cztery, odjąć dwa. Ile to jest?',
+ sVoice:'Lektor czyta wszystko (dla dzieci, które nie znają jeszcze zapisu liczb)',voiceOn:'Lektor włączony',voiceOff:'Lektor wyłączony',showOnSoroban:'Pokaż wynik na sorobanie',whereNum:'Znajdź soroban z liczbą {n}',repeat:'Posłuchaj jeszcze raz',stepIs:'Teraz',youSaid:'Pokazałaś'
+}};
+function t(k,v={}){let s=(T[S.lang]&&T[S.lang][k]!==undefined)?T[S.lang][k]:(T.en[k]!==undefined?T.en[k]:k);
+ if(typeof s==='string')s=s.replace(/\{(\w+)\}/g,(_,x)=>v[x]!==undefined?v[x]:'');return s;}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ================= lessons ================= */
+const LESSONS=[
+ {id:'1a',level:1,cats:'A',ops:'+-',target:null,maxN:4,maxTotal:9,cols:2,en:'Beads 1–4: add & take away',pl:'Koraliki 1–4: dodaj i odejmij'},
+ {id:'1b',level:1,cats:'A',ops:'+-',target:null,maxN:9,maxTotal:9,cols:2,en:'Beads 1–9: add & take away',pl:'Koraliki 1–9: dodaj i odejmij'},
+ {id:'2a',level:2,cats:'AB',ops:'+',target:'B+',maxN:4,firstMax:4,maxTotal:9,cols:2,en:'Small friends: adding',pl:'Mały przyjaciel: dodawanie'},
+ {id:'2b',level:2,cats:'AB',ops:'+-',target:'B-',maxN:4,firstMax:9,maxTotal:9,cols:2,en:'Small friends: taking away',pl:'Mały przyjaciel: odejmowanie'},
+ {id:'2c',level:2,cats:'AB',ops:'+-',target:'B',maxN:9,maxTotal:9,cols:2,en:'Small friends: mix',pl:'Mały przyjaciel: mieszane'},
+ {id:'3a',level:3,cats:'ABC',ops:'+',target:'C+',maxN:9,maxTotal:99,cols:2,en:'Big friends: adding',pl:'Duży przyjaciel: dodawanie'},
+ {id:'3b',level:3,cats:'ABC',ops:'+-',target:'C-',maxN:9,maxTotal:99,cols:2,en:'Big friends: taking away',pl:'Duży przyjaciel: odejmowanie'},
+ {id:'3c',level:3,cats:'ABC',ops:'+-',target:'C',maxN:9,maxTotal:99,cols:2,en:'Big friends: mix',pl:'Duży przyjaciel: mieszane'},
+ {id:'4a',level:4,cats:'ABCD',ops:'+',target:'D+',maxN:9,maxTotal:99,cols:2,en:'Family: adding (+6…+9)',pl:'Kombinacje: dodawanie (+6…+9)'},
+ {id:'4b',level:4,cats:'ABCD',ops:'+-',target:'D-',maxN:9,maxTotal:99,cols:2,en:'Family: taking away (−6…−9)',pl:'Kombinacje: odejmowanie (−6…−9)'},
+ {id:'4c',level:4,cats:'ABCD',ops:'+-',target:null,minN:10,maxN:99,maxTotal:999,cols:3,en:'Two-digit numbers',pl:'Liczby dwucyfrowe'}
+];
+const LVCOL=['','#ff9fd0','#b99cf0','#7fc4f0','#5fcfa8','#ffb547'];
+function lesson(){return LESSONS.find(l=>l.id===S.lesson)||LESSONS[0];}
+function lname(l){return l[S.lang]||l.en;}
+
+/* ================= rule engine ================= */
+function simpleAdd(U,L,d){if(d<=4)return 4-L>=d;if(d===5)return U===0;return U===0&&4-L>=d-5;}
+function simpleSub(U,L,d){if(d<=4)return L>=d;if(d===5)return U===1;return U===1&&L>=d-5;}
+function applyDigit(v,c,d,s,rules){
+ if(c>=v.length)return false;
+ const V=v[c],U=V>=5?1:0,L=V%5;
+ if(s>0){
+  if(simpleAdd(U,L,d)){rules.push('A+'+d);v[c]=V+d;return true;}
+  if(d<=4&&U===0&&4-L<d&&L>=5-d){rules.push('B+'+d);v[c]=V+d;return true;}
+  if(V+d>=10){
+   if(d>=6&&U===1&&4-L>=d-5){rules.push('D+'+d);v[c]=V+d-10;return applyDigit(v,c+1,1,1,rules);}
+   if(simpleSub(U,L,10-d)){rules.push('C+'+d);v[c]=V+d-10;return applyDigit(v,c+1,1,1,rules);}
+  }
+  return false;
+ }else{
+  if(simpleSub(U,L,d)){rules.push('A-'+d);v[c]=V-d;return true;}
+  if(d<=4&&U===1&&L<d&&4-L>=5-d){rules.push('B-'+d);v[c]=V-d;return true;}
+  if(V<d){
+   if(d>=6&&U===0&&L>=d-5){rules.push('D-'+d);v[c]=V-d+10;return applyDigit(v,c+1,1,-1,rules);}
+   if(simpleAdd(U,L,10-d)){rules.push('C-'+d);v[c]=V-d+10;return applyDigit(v,c+1,1,-1,rules);}
+  }
+  return false;
+ }
+}
+function applyNumber(vals,n,s){
+ const v=vals.slice(),rules=[],ds=String(n).split('').reverse().map(Number);
+ for(let c=ds.length-1;c>=0;c--){if(ds[c]===0)continue;if(!applyDigit(v,c,ds[c],s,rules))return null;}
+ return {vals:v,rules};
+}
+function total(v){return v.reduce((a,x,i)=>a+x*Math.pow(10,i),0);}
+function toVals(n,cols){const v=[];for(let i=0;i<cols;i++){v.push(n%10);n=Math.floor(n/10);}return v;}
+function matchTarget(code,tg){return !!tg&&code[0]===tg[0]&&(tg.length===1||code[1]===tg[1]);}
+function genProblem(L,steps){
+ for(let a=0;a<400;a++){
+  let vals=Array(L.cols).fill(0);const seq=[];let used=false,ok=true;
+  for(let i=0;i<steps;i++){
+   const signs=i===0?[1]:(L.ops==='+'?[1]:[1,-1]);
+   const maxN=i===0?(L.firstMax||L.maxN):L.maxN, minN=L.minN||1;
+   const cands=[];
+   for(const s of signs)for(let n=minN;n<=maxN;n++){
+    const p=seq[seq.length-1]; if(p&&p.n===n&&p.sign===s)continue;
+    const r=applyNumber(vals,n,s);if(!r)continue;
+    if(total(r.vals)>L.maxTotal)continue;
+    if(!r.rules.every(c=>L.cats.includes(c[0])))continue;
+    cands.push({n,sign:s,before:vals.slice(),after:r.vals,rules:r.rules,hit:r.rules.some(c=>matchTarget(c,L.target))});
+   }
+   if(!cands.length){ok=false;break;}
+   const hits=cands.filter(c=>c.hit),miss=cands.filter(c=>!c.hit);
+   let pool;
+   if(hits.length&&(!miss.length||Math.random()<(used?0.45:0.8)))pool=hits;else pool=miss.length?miss:hits;
+   if(signs.length>1&&Math.random()<0.5){const sub=pool.filter(c=>c.sign<0);if(sub.length)pool=sub;}
+   const pick=rnd(pool);if(pick.hit)used=true;seq.push(pick);vals=pick.after;
+  }
+  if(!ok)continue;if(L.target&&!used)continue;
+  return {seq,answer:total(vals),cols:L.cols};
+ }
+ return steps>2?genProblem(L,steps-1):genProblem(LESSONS[1],2);
+}
+function exprText(p,upto){return p.seq.slice(0,upto??p.seq.length).map((s,i)=>i===0?String(s.n):(s.sign>0?'+':'−')+s.n).join(' ');}
+function formula(code){const c=code[0],s=code[1],d=+code.slice(2),m='−';
+ const S_=s==='+'?'+':m,O=s==='+'?m:'+';
+ if(c==='A')return S_+d;
+ if(c==='B')return `${S_}${d} = ${S_}5 ${O}${5-d}`;
+ if(c==='C')return `${S_}${d} = ${S_}10 ${O}${10-d}`;
+ return `${S_}${d} = ${S_}10 ${O}5 ${S_}${d-5}`;}
+
+/* ================= moves & fingers ================= */
+function movesFor(before,after){
+ const out=[];
+ for(let c=before.length-1;c>=0;c--){
+  const b=before[c],a=after[c];if(a===b)continue;
+  const bu=b>=5?1:0,bl=b%5,au=a>=5?1:0,al=a%5,hand=c===0?'R':'L';
+  if(au>bu)out.push({c,hand,part:'h',dir:'down',finger:'index'});
+  if(au<bu)out.push({c,hand,part:'h',dir:'up',finger:'index'});
+  if(al>bl)out.push({c,hand,part:'e',dir:'up',finger:'thumb',n:al-bl});
+  if(al<bl)out.push({c,hand,part:'e',dir:'down',finger:'index',n:bl-al});
+ }
+ return out;
+}
+function needs(step){
+ const exp=movesFor(step.before,step.after),single=step.n<=9;
+ const pinchCols=[...new Set(exp.map(m=>m.c))].filter(c=>exp.some(m=>m.c===c&&m.part==='h'&&m.dir==='down')&&exp.some(m=>m.c===c&&m.part==='e'&&m.dir==='up'));
+ return {exp,pinch:single?pinchCols:[],hands:single&&exp.some(m=>m.hand==='R')&&exp.some(m=>m.hand==='L')};
+}
+function checkTogether(step,g){
+ const nd=needs(step),issues=[],W=S.win;
+ for(const c of nd.pinch){
+  const a=g.filter(x=>x.c===c&&x.part==='h'&&x.dir==='down'),b=g.filter(x=>x.c===c&&x.part==='e'&&x.dir==='up');
+  if(!a.some(p=>b.some(q=>Math.abs(p.t-q.t)<=W)))issues.push('pinch');
+ }
+ if(nd.hands){const r=g.filter(x=>x.hand==='R'),l=g.filter(x=>x.hand==='L');
+  if(!r.some(p=>l.some(q=>Math.abs(p.t-q.t)<=W)))issues.push('hands');}
+ return {issues,extra:g.length>nd.exp.length};
+}
+function colName(c){return t(['ones','tens','hundreds'][c]);}
+function beadsWord(n){if(S.lang==='pl')return n===1?'1 koralik':(n<5?n+' koraliki':n+' koralików');return n===1?'1 bead':n+' beads';}
+function instr(m){
+ const who=S.lang==='pl'?(m.hand==='R'?'Prawy':'Lewy')+' '+(m.finger==='thumb'?'kciuk':'wskazujący'):(m.hand==='R'?'Right':'Left')+' '+(m.finger==='thumb'?'thumb':'index finger');
+ let act;
+ if(m.part==='e')act=t(m.dir==='up'?'up_e':'down_e',{n:beadsWord(m.n)});else act=t(m.dir==='down'?'down_h':'up_h');
+ return who+': '+act;
+}
+
+/* ================= drawings ================= */
+function handSVG(side,finger,size=54){
+ const base=side==='L'?'#d3f5ea':'#ffdcea',st=side==='L'?'#2fa985':'#e0679b';
+ const th=(finger==='thumb'||finger==='pinch')?'#ffb547':base,ix=(finger==='index'||finger==='pinch')?'#a37bff':base;
+ return `<svg viewBox="-14 0 128 104" width="${size*1.2}" height="${size*0.98}"><g ${side==='L'?'transform="translate(100,0) scale(-1,1)"':''} stroke="${st}" stroke-width="3.5" stroke-linejoin="round">
+ <rect x="40" y="6" width="14" height="52" rx="7" fill="${base}"/><rect x="56" y="11" width="14" height="47" rx="7" fill="${base}"/>
+ <rect x="72" y="22" width="12" height="38" rx="6" fill="${base}"/><rect x="24" y="12" width="14" height="48" rx="7" fill="${ix}"/>
+ <rect x="22" y="46" width="64" height="52" rx="20" fill="${base}"/>
+ <rect x="4" y="44" width="15" height="40" rx="7.5" fill="${th}" transform="rotate(-30 20 84)"/></g></svg>`;
+}
+function beadIcon(part,size=26){const f=part==='h'?'#b99cf0':'#ff9fc8';
+ return `<svg viewBox="-50 -20 100 40" width="${size}" height="${size*.45}"><path d="M-46,0 L-28,-17 L28,-17 L46,0 L28,17 L-28,17 Z" fill="${f}" stroke="${f}" stroke-width="4" stroke-linejoin="round"/></svg>`;}
+const BEAD='M-46,0 L-28,-17 L28,-17 L46,0 L28,17 L-28,17 Z';
+class Soroban{
+ constructor(host,cols,opt={}){this.host=host;this.cols=cols;this.opt=opt;this.vals=Array(cols).fill(0);this.ptr=new Map();this.onGesture=null;this.build();}
+ cx(c){return 20+(this.cols-1-c)*120+60;}
+ build(){
+  const W=this.cols*120+40,H=this.opt.labels?430:384;let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="gH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c8ff"/><stop offset="1" stop-color="#a58bea"/></linearGradient>
+  <linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc6e1"/><stop offset="1" stop-color="#ff8fc0"/></linearGradient></defs>
+  <rect x="6" y="2" width="${W-12}" height="378" rx="26" fill="#fff8fd" stroke="#e7b8ff" stroke-width="10"/>`;
+  for(let c=0;c<this.cols;c++){const x=this.cx(c);s+=`<rect x="${x-3}" y="12" width="6" height="360" rx="3" fill="#dccbef"/>`;}
+  s+=`<rect x="10" y="124" width="${W-20}" height="14" rx="5" fill="#b99cf0"/>`;
+  for(let c=0;c<this.cols;c++)s+=`<circle cx="${this.cx(c)}" cy="131" r="3.5" fill="#fff"/>`;
+  for(let c=0;c<this.cols;c++){
+   s+=`<g class="bead" data-k="h${c}"><path d="${BEAD}" fill="url(#gH)" stroke="#9c80e0" stroke-width="3" stroke-linejoin="round"/></g>`;
+   for(let i=0;i<4;i++)s+=`<g class="bead" data-k="e${c}_${i}"><path d="${BEAD}" fill="url(#gE)" stroke="#f07fb2" stroke-width="3" stroke-linejoin="round"/></g>`;
+  }
+  if(this.opt.labels)for(let c=0;c<this.cols;c++){const x=this.cx(c),R=c===0;
+   const showHand=this.opt.labels==='hands';
+   const fc=showHand?(R?'#e0679b':'#2fa985'):'#7a5aa0';
+   s+=`<rect x="${x-56}" y="386" width="112" height="${showHand?42:30}" rx="15" fill="${showHand?(R?'#ffdcea':'#d3f5ea'):'#f1e7fb'}"/>`+
+   (showHand?`<text x="${x}" y="403" text-anchor="middle" font-size="15" font-weight="900" fill="${fc}">${R?t('R'):t('L')} ✋</text><text x="${x}" y="422" text-anchor="middle" font-size="13" font-weight="700" fill="${fc}">${colName(c)}</text>`
+   :`<text x="${x}" y="406" text-anchor="middle" font-size="15" font-weight="800" fill="${fc}">${colName(c)}</text>`);}
+  if(this.opt.interactive)for(let c=0;c<this.cols;c++){const x=this.cx(c);s+=`<rect class="hit" data-c="${c}" x="${x-60}" y="0" width="120" height="384" fill="transparent"/>`;}
+  s+='</svg>';this.host.innerHTML=s;this.svg=this.host.querySelector('svg');
+  this.el={};this.svg.querySelectorAll('.bead').forEach(g=>this.el[g.dataset.k]=g);
+  this.place(true);
+  if(this.opt.interactive)this.bind();
+ }
+ ypos(c){const V=this.vals[c],U=V>=5?1:0,L=V%5;return {h:U?105:31,e:[0,1,2,3].map(i=>i<L?157+i*36:235+i*36),U,L};}
+ place(instant){for(let c=0;c<this.cols;c++){const p=this.ypos(c),x=this.cx(c);
+   const set=(g,y)=>{if(instant)g.style.transition='none';g.style.transform=`translate(${x}px,${y}px)`;if(instant){g.getBoundingClientRect();g.style.transition='';}};
+   set(this.el['h'+c],p.h);for(let i=0;i<4;i++)set(this.el[`e${c}_${i}`],p.e[i]);}}
+ setVals(v,instant){this.vals=v.slice();this.place(instant);}
+ value(){return total(this.vals);}
+ highlight(moves){Object.values(this.el).forEach(g=>g.classList.remove('pulse'));
+  (moves||[]).forEach(m=>{const p=this.ypos(m.c);
+   if(m.part==='h')this.el['h'+m.c].classList.add('pulse');
+   else if(m.dir==='up'){for(let i=p.L;i<p.L+m.n;i++)this.el[`e${m.c}_${i}`].classList.add('pulse');}
+   else{for(let i=p.L-m.n;i<p.L;i++)this.el[`e${m.c}_${i}`].classList.add('pulse');}});}
+ svgPt(e){const pt=this.svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(this.svg.getScreenCTM().inverse());}
+ bind(){
+  this.svg.addEventListener('pointerdown',e=>{const r=e.target.closest('.hit');if(!r)return;e.preventDefault();
+   const c=+r.dataset.c,p=this.svgPt(e);let part,idx=0;
+   if(p.y<124)part='h';else{part='e';const ys=this.ypos(c).e;let best=1e9;ys.forEach((y,i)=>{if(Math.abs(y-p.y)<best){best=Math.abs(y-p.y);idx=i;}});}
+   try{r.setPointerCapture(e.pointerId);}catch(_){}
+   this.ptr.set(e.pointerId,{c,part,idx,y0:p.y,t:performance.now(),done:false,x:e.clientX,cy:e.clientY});});
+  const mv=(e,end)=>{const d=this.ptr.get(e.pointerId);if(!d)return;
+   if(!d.done){const p=this.svgPt(e),dy=p.y-d.y0;
+    if(Math.abs(dy)>9)this.apply(d,dy<0?'up':'down',e);
+    else if(end)this.apply(d,null,e);}
+   if(end)this.ptr.delete(e.pointerId);};
+  this.svg.addEventListener('pointermove',e=>mv(e,false));
+  this.svg.addEventListener('pointerup',e=>mv(e,true));
+  this.svg.addEventListener('pointercancel',e=>this.ptr.delete(e.pointerId));
+ }
+ apply(d,dir,e){d.done=true;const c=d.c,p=this.ypos(c);let U=p.U,L=p.L;
+  if(d.part==='h'){if(!dir)dir=U?'up':'down';if(dir==='down'&&!U)U=1;else if(dir==='up'&&U)U=0;else return;}
+  else{if(!dir)dir=d.idx>=L?'up':'down';if(dir==='up'&&d.idx>=L)L=d.idx+1;else if(dir==='down'&&d.idx<L)L=d.idx;else return;}
+  this.vals[c]=U*5+L;this.place();
+  const g={c,part:d.part,dir,finger:(d.part==='e'&&dir==='up')?'thumb':'index',hand:c===0?'R':'L',t:d.t};
+  fpop(e.clientX,e.clientY,g);beep(g.finger==='thumb'?660:520,.05,.04);
+  if(this.onGesture)this.onGesture(g);}
+}
+function fpop(x,y,g){const d=document.createElement('div');d.className='fpop';d.style.left=x+'px';d.style.top=y+'px';
+ d.innerHTML=(g.finger==='thumb'?'👍':'☝️')+`<span style="font-size:18px;color:${g.hand==='R'?'#e0679b':'#2fa985'}">${t(g.hand)}</span>`;
+ document.body.appendChild(d);setTimeout(()=>d.remove(),800);}
+function sparkle(){for(let i=0;i<14;i++){const d=document.createElement('div');d.className='spark';d.textContent=rnd(['✨','⭐','💖','🌈','🦄','💜']);
+ d.style.left=(innerWidth/2)+'px';d.style.top=(innerHeight/2)+'px';d.style.setProperty('--dx',(Math.random()*500-250)+'px');d.style.setProperty('--dy',(Math.random()*500-300)+'px');
+ document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}}
+function moveCards(step,showCounts){
+ const nd=needs(step),groups={};nd.exp.forEach(m=>{(groups[m.c]=groups[m.c]||[]).push(m);});
+ const cols=Object.keys(groups).map(Number).sort((a,b)=>b-a);let h='';
+ cols.forEach((c,ci)=>{const ms=groups[c],hand=c===0?'R':'L';const pin=nd.pinch.includes(c);
+  if(ci>0&&nd.hands&&hand==='R')h+=`<div class="tog">🤝 ${t('together')}</div>`;
+  h+=`<div class="grp ${hand}"><div class="lab">${t(hand)} · ${colName(c)}${pin?' · 🤏':''}</div><div class="row" style="gap:6px;justify-content:center">`;
+  ms.forEach(m=>{h+=`<div class="mv">${handSVG(hand,pin&&m.part==='e'||pin&&m.part==='h'&&m.dir==='down'?(m.finger):m.finger,46)}<span>${m.dir==='up'?'⬆':'⬇'}</span>${beadIcon(m.part)}${showCounts&&m.part==='e'?'<span>'+m.n+'</span>':''}</div>`;});
+  h+='</div></div>';});
+ return h;
+}
+
+/* ================= sound & voice ================= */
+let AC=null;
+function beep(f=600,d=.12,v=.08,type='sine'){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const n=AC.currentTime;g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d+.02);}catch(e){}}
+function chime(){[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.18,.07,'triangle'),i*90));}
+function boop(){beep(260,.22,.08,'sine');}
+let VOICES=[];
+function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[];}catch(e){VOICES=[];}}
+function voicesFor(lang){return VOICES.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(lang));}
+function scoreVoice(v){const n=v.name.toLowerCase();let s=0;
+ if(/natural|neural|online/.test(n))s+=60;if(/premium|enhanced/.test(n))s+=50;if(/siri/.test(n))s+=45;if(/google/.test(n))s+=35;
+ if(/samantha|daniel|serena|kate|moira|tessa|libby|sonia|aria|jenny|zosia|ewa|agnieszka|marek/.test(n))s+=20;
+ if(/en-gb/i.test(v.lang))s+=6;if(/en-us/i.test(v.lang))s+=4;
+ if(/compact|espeak|robot|novelty|bad news|bells|whisper|zarvox|trinoids|albert|cellos|organ|bubbles|boing/.test(n))s-=100;return s;}
+function bestVoice(){const lang=S.lang==='pl'?'pl':'en',list=voicesFor(lang);if(!list.length)return null;
+ const chosen=S.voiceName&&S.voiceName[lang];const c=chosen&&list.find(v=>v.name===chosen);if(c)return c;
+ return list.slice().sort((a,b)=>scoreVoice(b)-scoreVoice(a))[0];}
+let keepAlive=null;
+function speak(text){return new Promise(res=>{if(!('speechSynthesis'in window)||!text)return res(false);
+ if(!VOICES.length)loadVoices();
+ const u=new SpeechSynthesisUtterance(String(text));const v=bestVoice();
+ u.lang=v?v.lang:(S.lang==='pl'?'pl-PL':'en-GB');if(v)u.voice=v;u.rate=S.rate;u.pitch=1.08;
+ let fin=false;const done=()=>{if(!fin){fin=true;clearInterval(keepAlive);res(true);}};u.onend=done;u.onerror=done;
+ setTimeout(done,Math.max(4000,String(text).length*140));
+ clearInterval(keepAlive);keepAlive=setInterval(()=>{try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}},4000);
+ try{speechSynthesis.resume();}catch(e){}speechSynthesis.speak(u);});}
+function say(text){if(!S.voice||!text)return Promise.resolve(false);try{if(speechSynthesis.speaking)speechSynthesis.cancel();}catch(e){}return speak(text);}
+function stepWord(s,i){return i===0?String(s.n):(s.sign>0?t('plus'):t('minus'))+' '+s.n;}
+function exprWords(p){return p.seq.map(stepWord).join(', ');}
+/* answer input: soroban for non-readers (voice mode), keypad otherwise */
+function answerInput(host,cols,onOK,useSoroban=S.voice){
+ if(!useSoroban){keypad(host,onOK,cols);host.insertAdjacentHTML('beforeend',`<div class="center" style="margin-top:10px"><button class="btn small" id="swA">🧮 ${t('showOnSoroban')}</button></div>`);
+  host.querySelector('#swA').onclick=()=>answerInput(host,cols,onOK,true);return;}
+ keyHandler=null;
+ host.innerHTML=`<div class="sorohost" id="ansSb" style="max-width:${cols*150}px"></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="ar">↺</button><button class="btn mint" id="ao" style="font-size:28px">✓</button><button class="btn small" id="ak">⌨️ 123</button></div>`;
+ const sb=new Soroban(host.querySelector('#ansSb'),cols,{interactive:true,labels:'hands'});
+ host.querySelector('#ar').onclick=()=>sb.setVals(Array(cols).fill(0));
+ host.querySelector('#ak').onclick=()=>answerInput(host,cols,onOK,false);
+ let sent=false;host.querySelector('#ao').onclick=()=>{if(sent)return;sent=true;onOK(String(sb.value()));};
+}
+/* ================= screen helpers ================= */
+const app=document.getElementById('app');let timers=[],keyHandler=null,introShown=false;
+function later(fn,ms){const id=setTimeout(fn,ms);timers.push(id);return id;}
+function show(html,dark=false){timers.forEach(clearTimeout);timers=[];keyHandler=null;try{speechSynthesis.cancel();}catch(e){}
+ document.body.classList.toggle('dark',dark);app.innerHTML=html;window.scrollTo(0,0);}
+document.addEventListener('keydown',e=>{if(keyHandler)keyHandler(e);});
+function keypad(host,onOK,maxLen=4){let v='';
+ host.innerHTML=`<div class="kdisp">?</div><div class="kgrid">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-k="${n}">${n}</button>`).join('')}<button class="key" data-k="del">⌫</button><button class="key" data-k="0">0</button><button class="key ok" data-k="ok">✓</button></div>`;
+ const disp=host.querySelector('.kdisp');
+ const press=k=>{if(k==='del')v=v.slice(0,-1);else if(k==='ok'){if(v!==''){const x=v;onOK(x);}return;}else if(v.length<maxLen)v+=k;disp.textContent=v||'?';beep(700,.03,.03);if(k!=='del'&&v)say(v);};
+ host.querySelectorAll('.key').forEach(b=>b.onclick=()=>press(b.dataset.k));
+ keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok');};
+}
+function topbar(title,extra=''){return `<div class="top"><button class="iconbtn" id="xBtn">✕</button><div class="pill">${title}</div>${extra||'<span style="width:52px"></span>'}</div>`;}
+function bindX(){const b=document.getElementById('xBtn');if(b)b.onclick=()=>{session=null;home();};}
+
+/* ================= home ================= */
+const MODES=[['fingers','🖐️'],['soroban','🧮'],['flash','⚡'],['audio','🎧'],['cards','🃏'],['real','🦄']];
+const PASTEL=['#ff9fd0','#b99cf0','#7fdcc4','#ffd36e','#8fc8ff','#ffb7a8','#c7a6ff','#9fe6a0'];
+function necklace(){const cs=S.colors.slice(-22);let s='';const n=22;
+ for(let i=0;i<n;i++){const a=Math.PI*(0.08+0.84*i/(n-1)),x=150-130*Math.cos(a),y=40+80*Math.sin(a);
+  s+=`<circle cx="${x}" cy="${y}" r="9" fill="${cs[i]||'#ffffff'}" stroke="${cs[i]?'#fff':'#ecd6f7'}" stroke-width="3"/>`;}
+ return `<svg viewBox="0 0 300 140" style="width:100%;max-width:340px;display:block;margin:0 auto"><path d="M22,48 Q150,200 278,48" fill="none" stroke="#e7b8ff" stroke-width="2"/>${s}<text x="150" y="72" text-anchor="middle" font-size="58">🦄</text></svg>`;}
+function home(){
+ if(S.daily.date!==today())S.daily={date:today(),done:[]};save();
+ const L=lesson(),dd=S.daily.done.length;
+ show(`<div class="top"><div class="pill">🦄 ${esc(S.name)}</div><div class="row"><button class="pill" id="vBtn" style="border:0;font:inherit;font-weight:800;color:inherit;cursor:pointer">${S.voice?'🔊':'🔇'}</button><div class="pill">🔥 ${S.streak}</div><div class="pill">💎 ${S.beads}</div></div></div>
+ <h1 class="center" style="font-size:34px">Unicorn Soroban</h1>
+ ${necklace()}
+ <button class="btn big pink" id="dailyBtn">${dd>=3?t('dailyDone'):'🌟 '+t('daily')}<div style="font-size:15px;font-weight:700;opacity:.9">${t('dailySub')}</div>
+ <div class="dots">${[0,1,2].map(i=>`<span class="${i<dd?'on':''}"></span>`).join('')}</div></button>
+ <div class="card row spread"><div><small>${t('myLesson')}</small><div style="font-size:20px;font-weight:900"><span class="lv" style="background:${LVCOL[L.level]}">${L.level}</span>${esc(lname(L))}</div><small>${t('lv'+L.level)}</small></div>
+ <button class="btn small lav" id="lessonBtn">${t('change')}</button></div>
+ <div class="grid">${MODES.map(([m,e])=>`<button class="tile" data-m="${m}"><span class="em">${e}</span><b>${t('m_'+m)}</b><small>${t('d_'+m)}</small></button>`).join('')}</div>
+ <div class="row spread" style="margin-top:18px"><div class="row"><button class="btn small ${S.lang==='en'?'pink':''}" data-l="en">EN</button><button class="btn small ${S.lang==='pl'?'pink':''}" data-l="pl">PL</button></div>
+ <button class="btn small" id="parentBtn">🔒 ${t('parent')}</button></div>`);
+ document.getElementById('dailyBtn').onclick=()=>startDaily();
+ document.getElementById('lessonBtn').onclick=lessonPicker;
+ document.getElementById('parentBtn').onclick=parentGate;
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>startMode(b.dataset.m));
+ document.getElementById('vBtn').onclick=()=>{S.voice=!S.voice;save();home();speak(t(S.voice?'voiceOn':'voiceOff'));};
+ app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;document.documentElement.lang=S.lang;save();home();});
+}
+function lessonPicker(){const o=document.createElement('div');o.className='overlay';
+ let h='<div class="card">';for(let lv=1;lv<=5;lv++){h+=`<h3><span class="lv" style="background:${LVCOL[lv]}">${lv}</span>${t('lv'+lv)}${lv===5?' · <small>'+t('soon')+'</small>':''}</h3>`;
+  LESSONS.filter(l=>l.level===lv).forEach(l=>h+=`<button class="btn small lesson ${l.id===S.lesson?'pink':''}" data-id="${l.id}"><span>${esc(lname(l))}</span><span>${l.id===S.lesson?'⭐':''}</span></button>`);}
+ h+=`<button class="btn small" id="closeL" style="margin-top:10px">${t('close')}</button></div>`;o.innerHTML=h;document.body.appendChild(o);
+ o.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.lesson=b.dataset.id;save();o.remove();home();});
+ o.querySelector('#closeL').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}
+
+/* ================= session engine ================= */
+let session=null;
+const COUNTS={fingers:6,soroban:null,flash:null,audio:null,cards:8,real:3};
+const DAILY=[['fingers',5],['soroban',3],['flash',4]];
+function startDaily(){const left=DAILY.filter(d=>!S.daily.done.includes(d[0]));const d=left.length?left[0]:DAILY[1];startMode(d[0],{daily:!!left.length,count:d[1]});}
+function startMode(mode,o={}){
+ session={mode,daily:!!o.daily,total:o.count||COUNTS[mode]||S.problems,idx:0,results:[],L:lesson()};
+ const needRules=(mode==='fingers'||((mode==='soroban'||mode==='real')&&!introShown));
+ if(needRules){introShown=true;rulesCard(()=>nextItem());}else nextItem();
+}
+function rulesCard(cb){
+ show(`${topbar('🖐️ '+t('rulesTitle'))}<div class="card">
+ <div class="handsrow"><div>${handSVG('L',null,90)}<br><span style="color:var(--L)">${t('L')} → ${t('tens')}</span></div><div>${handSVG('R',null,90)}<br><span style="color:var(--R)">${t('R')} → ${t('ones')}</span></div></div>
+ <div class="rulebox" style="margin-top:14px">
+ <span>✋</span><span>${t('r1')}</span>
+ <span>${handSVG('R','thumb',44)}</span><span>👍 ${t('r2')}</span>
+ <span>${handSVG('R','index',44)}</span><span>☝️ ${t('r3')}</span>
+ <span>${handSVG('R','pinch',44)}</span><span>🤏 ${t('r4')}</span>
+ <span>🤝</span><span>${t('r5')}</span></div></div>
+ <button class="btn big mint" id="go">${t('ready')}</button>`);bindX();
+ speak(t('r1')+' '+t('r2')+' '+t('r3'));
+ document.getElementById('go').onclick=cb;
+}
+function nextItem(){if(!session)return home();if(session.idx>=session.total)return finishSession();session.idx++;
+ ({fingers:fingerItem,soroban:sorobanItem,flash:flashItem,audio:audioItem,cards:cardsItem,real:realItem})[session.mode]();}
+function progress(){return `${session.idx} / ${session.total}`;}
+function record(ok,extra={}){session.results.push(Object.assign({ok},extra));if(ok){S.beads++;S.colors.push(rnd(PASTEL));if(S.colors.length>60)S.colors=S.colors.slice(-60);}save();}
+function ruleStat(rules,err){[...new Set(rules)].forEach(c=>{const r=S.rules[c]=S.rules[c]||{a:0,e:0};r.a++;if(err)r.e++;});save();}
+function finishSession(){
+ const s=session,ok=s.results.filter(r=>r.ok).length,n=s.results.length,acc=n?ok/n:0;
+ const times=s.results.filter(r=>r.ms).map(r=>r.ms),avg=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(1):null;
+ S.history.push({d:today(),m:s.mode,c:ok,n});if(S.history.length>400)S.history=S.history.slice(-400);
+ let moreDaily=false;
+ if(s.daily){if(!S.daily.done.includes(s.mode))S.daily.done.push(s.mode);
+  if(S.daily.done.length>=3){if(S.lastDaily!==today()){S.streak=(S.lastDaily===yesterday())?S.streak+1:1;S.lastDaily=today();}}
+  else moreDaily=true;}
+ save();
+ const stars=acc>=.9?3:acc>=.6?2:1,wrong=s.results.filter(r=>!r.ok&&r.expr);
+ show(`<div class="card center"><h1>${t('wellDone',{name:esc(S.name)})}</h1><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+ <div class="row" style="justify-content:center;gap:16px;font-size:20px;font-weight:800"><div class="pill">✅ ${t('correct')}: ${Math.round(acc*100)}%</div>${avg?`<div class="pill">⏱ ${t('avg')}: ${avg}s</div>`:''}<div class="pill">💎 +${ok}</div></div>
+ ${wrong.length?`<h3 style="margin-top:14px">${t('tricky')}</h3>${wrong.map(w=>`<div style="font-size:22px;font-weight:800">${w.expr} = ${w.answer} <small style="opacity:.6">(${w.given??'?'})</small></div>`).join('')}`:''}</div>
+ ${moreDaily?`<button class="btn big pink" id="nx">${t('nextGame')} ➜</button>`:`<button class="btn big pink" id="ag">${t('again')}</button>`}
+ <button class="btn big" id="hm" style="margin-top:12px">${t('home')}</button>`);
+ sparkle();chime();later(()=>say(t('wellDone',{name:S.name})+' '+t('correct')+' '+ok+' / '+n),600);
+ const nx=document.getElementById('nx');if(nx)nx.onclick=startDaily;
+ const ag=document.getElementById('ag');if(ag)ag.onclick=()=>{introShown=true;startMode(s.mode,{count:s.total});};
+ document.getElementById('hm').onclick=()=>{session=null;home();};
+}
+
+/* ================= mode: finger school ================= */
+function fingerItem(){
+ const types=['tUp','iDown','hDown','hUp','pinch'],ty=rnd(types),side=rnd(['L','R']),c=side==='R'?0:1;
+ let U,L,U2,L2;
+ if(ty==='tUp'){U=rnd([0,1]);L=Math.floor(Math.random()*4);U2=U;L2=L+1+Math.floor(Math.random()*(4-L));}
+ if(ty==='iDown'){U=rnd([0,1]);L=1+Math.floor(Math.random()*4);U2=U;L2=Math.floor(Math.random()*L);}
+ if(ty==='hDown'){U=0;L=Math.floor(Math.random()*5);U2=1;L2=L;}
+ if(ty==='hUp'){U=1;L=Math.floor(Math.random()*5);U2=0;L2=L;}
+ if(ty==='pinch'){U=0;L=Math.floor(Math.random()*4);U2=1;L2=L+1+Math.floor(Math.random()*(4-L));}
+ const other=Math.floor(Math.random()*10);
+ const before=[0,0],after=[0,0];before[c]=U*5+L;after[c]=U2*5+L2;before[1-c]=other;after[1-c]=other;
+ const finger=ty==='tUp'?'thumb':ty==='pinch'?'pinch':'index';
+ show(`${topbar('🖐️ '+progress())}<h2 class="center">${t('whichFinger')}</h2><div class="sorohost" id="sh" style="max-width:380px"></div>
+ <div class="msg" id="msg"></div>
+ <div class="handopts">${['L','R'].map(sd=>['thumb','index','pinch'].map(f=>`<button class="handopt ${sd}" data-s="${sd}" data-f="${f}">${handSVG(sd,f,60)}<br>${t(sd)} · ${t(f)}</button>`).join('')).join('')}</div>`);bindX();
+ const sb=new Soroban(document.getElementById('sh'),2,{labels:'cols'});sb.setVals(before,true);say(t('whichFinger'));
+ const mv=movesFor(before,after);
+ const loop=()=>{sb.setVals(before,true);sb.highlight(mv);later(()=>{sb.setVals(after);sb.highlight([]);later(loop,1500);},900);};loop();
+ let answered=false;
+ app.querySelectorAll('.handopt').forEach(b=>b.onclick=()=>{if(answered)return;answered=true;
+  const ok=b.dataset.s===side&&b.dataset.f===finger;b.classList.add(ok?'good':'bad');
+  app.querySelector(`.handopt[data-s="${side}"][data-f="${finger}"]`).classList.add('good');
+  const ex=b.dataset.s!==side?t('ex_hand'):t('ex_'+finger);
+  document.getElementById('msg').textContent=(ok?rnd(t('great'))+' ':'')+ex;
+  ok?(chime(),sparkle()):boop();speak((ok?rnd(t('great'))+' ':'')+ex);record(ok);later(nextItem,ok?1700:2600);});
+}
+
+/* ================= mode: virtual soroban ================= */
+function sorobanItem(){
+ const L=session.L,p=genProblem(L,S.steps);
+ const st={p,i:0,g:[],errors:0,stepErr:false,hint:false,busy:false};
+ show(`${topbar('🧮 '+progress(),'<button class="iconbtn" id="hintBtn">💡</button>')}
+ <div class="row" style="justify-content:center;gap:8px"><div class="chips" id="chips"></div><button class="iconbtn" id="rep" title="${t('repeat')}">🔊</button></div><div class="cards" id="cards" style="margin-top:10px"></div>
+ <div class="msg" id="msg"></div><div class="sorohost" id="sh"></div>
+ <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn" id="rst">↺ ${t('reset')}</button><button class="btn mint" id="chk">✓ ${t('check')}</button></div>`);bindX();
+ const sb=new Soroban(document.getElementById('sh'),p.cols,{interactive:true,labels:'hands'});
+ const msg=(x,quiet)=>{document.getElementById('msg').textContent=x;if(!quiet)say(x);};
+ const sayStep=()=>{if(st.i<p.seq.length)say((st.i?t('stepIs')+': ':'')+stepWord(p.seq[st.i],st.i));};
+ const draw=()=>{
+  document.getElementById('chips').innerHTML=p.seq.map((s,k)=>`<span class="chip ${k<st.i?'done':k===st.i?'cur':''}">${k===0?s.n:(s.sign>0?'+':'−')+s.n}</span>`).join('')+`<span class="chip ${st.i>=p.seq.length?'cur':''}">= ${st.i>=p.seq.length?p.answer:'?'}</span>`;
+  if(st.i<p.seq.length){const step=p.seq[st.i];document.getElementById('cards').innerHTML=moveCards(step,st.hint)+(st.hint?`<div class="tog" style="background:#efe3ff">${step.rules.filter(r=>r[0]!=='A').map(formula).join(' · ')||''}</div>`:'');
+   sb.highlight(st.hint?needs(step).exp:[]);}else{document.getElementById('cards').innerHTML='';sb.highlight([]);}
+ };
+ draw();later(sayStep,500);
+ document.getElementById('rep').onclick=()=>{if(st.i<p.seq.length){try{speechSynthesis.cancel();}catch(e){}speak(stepWord(p.seq[st.i],st.i));}};
+ const stepDone=(gentleIssue)=>{const step=p.seq[st.i];ruleStat(step.rules,st.stepErr);
+  st.i++;st.g=[];st.hint=false;st.stepErr=false;chime();
+  msg(rnd(t('great'))+(gentleIssue?' '+t('gentleNote'):''),true);draw();
+  if(st.i<p.seq.length)later(()=>say(rnd(t('great'))+'! '+stepWord(p.seq[st.i],st.i)),100);
+  if(st.i>=p.seq.length){say(t('answerIs')+' '+p.answer);sparkle();const ok=st.errors===0;record(ok,{expr:exprText(p),answer:p.answer,given:sb.value()});st.busy=true;later(nextItem,1700);}
+ };
+ sb.onGesture=g=>{if(st.busy||st.i>=p.seq.length)return;const step=p.seq[st.i];st.g.push(g);
+  const exp=needs(step).exp;if(!exp.some(m=>m.c===g.c&&m.part===g.part&&m.dir===g.dir))msg(t('tip'),true);
+  if(sb.value()===total(step.after)){const r=checkTogether(step,st.g);
+   if(r.issues.length&&S.strict){st.busy=true;boop();const m=t(r.issues[0]==='pinch'?'pinchMsg':'handsMsg');msg(m,true);speak(m);
+    later(()=>{sb.setVals(step.before);st.g=[];st.busy=false;},1100);}
+   else stepDone(r.issues.length>0);}
+ };
+ document.getElementById('rst').onclick=()=>{if(st.i>=p.seq.length)return;sb.setVals(p.seq[st.i].before);st.g=[];msg('');};
+ document.getElementById('hintBtn').onclick=()=>{st.hint=true;draw();};
+ document.getElementById('chk').onclick=()=>{if(st.busy||st.i>=p.seq.length)return;const step=p.seq[st.i];
+  if(sb.value()!==total(step.after)){st.errors++;st.stepErr=true;boop();msg(t('notYet'));if(st.errors>=2){st.hint=true;draw();}}};
+}
+
+/* ================= mode: flash anzan ================= */
+function flashItem(){
+ const p=genProblem(session.L,S.steps);
+ show(`${topbar('⚡ '+progress())}<div class="center" style="margin-top:20vh"><h1 style="font-size:44px">${t('readyQ')}</h1><button class="btn big lav" id="go" style="max-width:360px">▶ ${t('start')}</button></div>`,true);bindX();
+ document.getElementById('go').onclick=()=>{
+  show(`${topbar('⚡ '+progress())}<div class="flashnum" id="fn"></div>`,true);bindX();
+  const fn=document.getElementById('fn');let k=3;
+  const cd=()=>{if(k>0){fn.textContent=k;beep(k===1?880:600,.12,.08);k--;later(cd,700);}else{fn.textContent='';later(()=>flash(0),300);}};cd();
+  const ms=S.speed*1000,gap=Math.max(100,Math.min(250,ms*.15));
+  const flash=i=>{if(i>=p.seq.length){fn.textContent='';return later(ask,200);}
+   const s=p.seq[i],lab=i===0?'':(s.sign>0?'+':'−');
+   if(S.beadFlash){fn.innerHTML=`<div style="display:flex;align-items:center;gap:10px;width:100%;justify-content:center"><span style="font-size:80px">${lab}</span><div class="sorohost" style="max-width:${p.cols*130}px" id="fb"></div></div>`;
+    const sb=new Soroban(document.getElementById('fb'),p.cols,{});sb.setVals(toVals(s.n,p.cols),true);}
+   else fn.textContent=lab+s.n;
+   if(S.voice&&S.speed>=0.8)say(stepWord(s,i));
+   later(()=>{fn.innerHTML='';later(()=>flash(i+1),gap);},ms-gap);};
+  const t0={v:0};
+  const ask=()=>{fn.outerHTML=`<h2 class="center">${t('answer')}</h2><div id="kp"></div><div class="msg" id="msg"></div>`;t0.v=performance.now();say(t('equals'));
+   answerInput(document.getElementById('kp'),p.cols,v=>{keyHandler=null;const ok=+v===p.answer,msEl=performance.now()-t0.v;
+    ruleStat(p.seq.flatMap(s=>s.rules),!ok);record(ok,{ms:msEl,expr:exprText(p),answer:p.answer,given:v});
+    document.getElementById('msg').innerHTML=ok?rnd(t('great'))+' 🌈':`${exprText(p)} = <b>${p.answer}</b>`;ok?(chime(),sparkle()):boop();
+    say(ok?rnd(t('great')):exprWords(p)+'. '+t('answerIs')+' '+p.answer);later(nextItem,ok?1500:(S.voice?5500:2600));});};
+ };
+}
+
+/* ================= mode: audio anzan ================= */
+function audioItem(){
+ const p=genProblem(session.L,S.steps);
+ if(!('speechSynthesis'in window)){show(`${topbar('🎧')}<div class="card center"><h2>${t('noVoice')}</h2></div>`);bindX();return;}
+ show(`${topbar('🎧 '+progress())}<div class="center" style="margin-top:12vh"><div style="font-size:90px">🎧</div><h2>${t('listen')}</h2><button class="btn big lav" id="go" style="max-width:360px">▶ ${t('start')}</button></div><div id="kp"></div><div class="msg" id="msg"></div>`);bindX();
+ document.getElementById('go').onclick=async()=>{const go=document.getElementById('go');go.disabled=true;
+  for(let i=0;i<p.seq.length;i++){if(!session)return;const s=p.seq[i];
+   await speak(i===0?String(s.n):(s.sign>0?t('plus'):t('minus'))+' '+s.n);await new Promise(r=>later(r,S.speed*350));}
+  if(!session||!document.getElementById('kp'))return;
+  await speak(t('equals'));go.remove();const t0=performance.now();
+  answerInput(document.getElementById('kp'),p.cols,v=>{keyHandler=null;const ok=+v===p.answer;ruleStat(p.seq.flatMap(s=>s.rules),!ok);
+   record(ok,{ms:performance.now()-t0,expr:exprText(p),answer:p.answer,given:v});
+   document.getElementById('msg').innerHTML=ok?rnd(t('great'))+' 🌈':`${exprText(p)} = <b>${p.answer}</b>`;ok?(chime(),sparkle()):boop();
+   say(ok?rnd(t('great')):t('answerIs')+' '+p.answer);later(nextItem,ok?1500:3500);});};
+}
+
+/* ================= mode: bead cards ================= */
+function cardsItem(){
+ const L=session.L,max=L.level<=2?9:(L.cols===3?999:99),min=L.level<=2?0:(L.cols===3?100:10);
+ const v=min+Math.floor(Math.random()*(max-min+1));const opts=new Set([v]);
+ const cand=[v+1,v-1,v+5,v-5,v+10,v-10,+String(v).split('').reverse().join('')].filter(x=>x>=0&&x<=Math.max(max,9)&&x!==v);
+ while(opts.size<4){opts.add(cand.length?cand.splice(Math.floor(Math.random()*cand.length),1)[0]:Math.floor(Math.random()*(max+1)));}
+ const arr=[...opts].sort(()=>Math.random()-.5);const cols=L.cols;
+ if(S.voice){
+  show(`${topbar('🃏 '+progress(),'<button class="iconbtn" id="rep">🔊</button>')}<h2 class="center">${t('whereNum',{n:'🔊'})}</h2><div class="msg" id="msg"></div>
+  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${arr.map(x=>`<button class="tile" data-v="${x}" style="padding:8px"><div class="sorohost" id="o${x}"></div></button>`).join('')}</div>`);bindX();
+  arr.forEach(x=>new Soroban(document.getElementById('o'+x),cols,{}).setVals(toVals(x,cols),true));
+  const ask=()=>speak(t('whereNum',{n:v}));ask();document.getElementById('rep').onclick=ask;
+  const t0=performance.now();let done=false;
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.v===v;
+   b.style.background=ok?'#d9f7ec':'#ffe0e6';if(!ok)app.querySelector(`[data-v="${v}"]`).style.background='#d9f7ec';
+   record(ok,{ms:performance.now()-t0});ok?(chime(),sparkle()):boop();say(ok?rnd(t('great')):t('youSaid')+' '+b.dataset.v+'. '+t('answerIs')+' '+v);later(nextItem,ok?1300:3200);});
+  return;}
+ show(`${topbar('🃏 '+progress())}<h2 class="center">${t('cardsQ')}</h2><div class="sorohost" id="sh" style="max-width:${cols*150}px"></div><div class="msg" id="msg"></div>
+ <div class="opts">${arr.map(x=>`<button class="btn" data-v="${x}">${x}</button>`).join('')}</div>`);bindX();
+ const sb=new Soroban(document.getElementById('sh'),cols,{labels:'cols'});sb.setVals(toVals(v,cols),true);const t0=performance.now();let done=false;
+ app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.v===v;b.classList.add(ok?'mint':'pink');
+  if(!ok)app.querySelector(`[data-v="${v}"]`).classList.add('mint');record(ok,{ms:performance.now()-t0});
+  document.getElementById('msg').textContent=ok?rnd(t('great')):'= '+v;ok?(chime(),sparkle()):boop();later(nextItem,ok?1100:2000);});
+}
+
+/* ================= mode: real soroban ================= */
+function realItem(){
+ const p=genProblem(session.L,Math.min(S.steps,4));let i=0,fails=0;
+ const intro=()=>{show(`${topbar('🦄 '+progress())}<div class="card center"><div style="font-size:70px">🧮</div><h2>${t('realTake')}</h2><h3>${t('realClear')}</h3><h2 style="font-size:36px">${exprText(p)}</h2></div><button class="btn big mint" id="go">${t('ready')}</button>`);bindX();
+  speak(t('realTake')+' '+t('realClear')+(S.voice?' '+exprWords(p):''));document.getElementById('go').onclick=step;};
+ const step=()=>{if(i>=p.seq.length)return end();const s=p.seq[i],ms=needs(s).exp;
+  show(`${topbar('🦄 '+progress())}<div class="chips">${p.seq.map((x,k)=>`<span class="chip ${k<i?'done':k===i?'cur':''}">${k===0?x.n:(x.sign>0?'+':'−')+x.n}</span>`).join('')}</div>
+  <div class="cards" style="margin-top:12px">${moveCards(s,true)}</div>
+  <div class="card" style="font-size:20px;font-weight:800">${ms.map(m=>`<div style="color:${m.hand==='R'?'var(--R)':'var(--L)'}">${m.finger==='thumb'?'👍':'☝️'} ${instr(m)}</div>`).join('')}
+  ${needs(s).pinch.length?`<div>🤏 ${t('r4')}</div>`:''}${needs(s).hands?`<div>🤝 ${t('handsMsg')}</div>`:''}</div>
+  <div class="row" style="justify-content:space-between"><button class="btn" id="say">🔊</button><button class="btn big mint" id="dn" style="width:auto">✓ ${t('done')}</button></div>`);bindX();
+  const sayIt=()=>speak(ms.map(instr).join('. ')+(needs(s).pinch.length?'. '+t('together'):''));sayIt();
+  document.getElementById('say').onclick=sayIt;document.getElementById('dn').onclick=()=>verify(s);};
+ const verify=s=>{show(`${topbar('🦄 '+progress())}<h2 class="center">${t('looksLike')}</h2><div class="sorohost" id="sh" style="max-width:${p.cols*150}px"></div>
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="btn big mint" id="y" style="width:auto">👍 ${t('yes')}</button><button class="btn big" id="n" style="width:auto">🤔 ${t('no')}</button></div>`);bindX();
+  new Soroban(document.getElementById('sh'),p.cols,{labels:'hands'}).setVals(s.after,true);
+  document.getElementById('y').onclick=()=>{chime();ruleStat(s.rules,false);i++;step();};
+  document.getElementById('n').onclick=()=>{fails++;ruleStat(s.rules,true);
+   show(`${topbar('🦄 '+progress())}<h2 class="center">${t('backTo')}</h2><div class="sorohost" id="sh" style="max-width:${p.cols*150}px"></div><button class="btn big lav" id="ok" style="margin-top:12px">${t('next')} ➜</button>`);bindX();
+   new Soroban(document.getElementById('sh'),p.cols,{labels:'hands'}).setVals(s.before,true);document.getElementById('ok').onclick=step;};};
+ const end=()=>{record(fails===0,{expr:exprText(p),answer:p.answer});sparkle();chime();
+  show(`${topbar('🦄 '+progress())}<div class="card center"><h2>${exprText(p)} =</h2><div style="font-size:90px;font-weight:900">${p.answer}</div><h3>${t('answerIs')} ${p.answer} ✨</h3></div><button class="btn big pink" id="nx">${t('next')} ➜</button>`);bindX();
+  speak(t('answerIs')+' '+p.answer);document.getElementById('nx').onclick=nextItem;};
+ intro();
+}
+
+/* ================= parent zone ================= */
+function parentGate(){
+ const setting=!S.pin;let first=null;
+ show(`${topbar('🔒 '+t('parent'))}<h2 class="center" id="ph">${setting?t('pinSet'):t('pinEnter')}</h2><div id="kp"></div><div class="center"><button class="btn small" id="fg" style="margin-top:14px">${t('forgot')}</button></div>`);bindX();
+ keypad(document.getElementById('kp'),v=>{
+  if(setting){if(v.length!==4)return;S.pin=v;save();parentZone();}
+  else if(v===S.pin)parentZone();else{boop();parentGate();}},4);
+ document.getElementById('fg').onclick=()=>{show(`${topbar('🔒')}<h2 class="center">${t('gateQ')}</h2><div id="kp"></div>`);bindX();
+  keypad(document.getElementById('kp'),v=>{if(+v===84){S.pin=null;save();parentGate();}else home();},3);};
+}
+function parentZone(){
+ const rules=Object.entries(S.rules).filter(([c])=>c[0]!=='A').sort();
+ const heat=([c,r])=>{const q=r.e/r.a,col=r.a<3?'#eee':q<.15?'#c8f2dc':q<.35?'#fff0a8':'#ffc4cf';return `<span class="heat" style="background:${col}" title="${r.e}/${r.a}">${t('cat_'+c[0])}: ${formula(c)} · ${r.a-r.e}/${r.a}</span>`;};
+ const days=[];for(let k=13;k>=0;k--){const d=new Date();d.setDate(d.getDate()-k);days.push(today(d));}
+ const per=days.map(d=>S.history.filter(h=>h.d===d).reduce((a,h)=>a+h.n,0)),mx=Math.max(1,...per);
+ show(`${topbar('🔒 '+t('parent'))}<div class="card">
+ <div class="set"><b>${t('sName')}</b><input type="text" id="nm" value="${esc(S.name)}"></div>
+ <div class="set"><b>${t('sLesson')}</b><select id="ls">${LESSONS.map(l=>`<option value="${l.id}" ${l.id===S.lesson?'selected':''}>${l.level}. ${esc(lname(l))}</option>`).join('')}</select></div>
+ <div class="set"><b>${t('sSteps')}: <span id="stv">${S.steps}</span></b><input type="range" min="2" max="10" value="${S.steps}" id="st"></div>
+ <div class="set"><b>${t('sProblems')}: <span id="pbv">${S.problems}</span></b><input type="range" min="3" max="15" value="${S.problems}" id="pb"></div>
+ <div class="set"><b>${t('sSpeed')}: <span id="spv">${S.speed.toFixed(1)}</span>s</b><input type="range" min="0.2" max="3" step="0.1" value="${S.speed}" id="sp"></div>
+ <div class="set"><b>${t('sStrict')}</b><div class="row"><button class="btn small ${S.strict?'pink':''}" id="s1">${t('strict')}</button><button class="btn small ${!S.strict?'pink':''}" id="s0">${t('gentle')}</button></div><small style="width:100%">${t('strictHelp')}</small></div>
+ <div class="set"><b>${t('sWin')}: <span id="wv">${S.win}</span> ms</b><input type="range" min="300" max="2000" step="100" value="${S.win}" id="wn"></div>
+ <div class="set"><b>🔊 ${t('sVoice')}</b><input type="checkbox" id="vc" ${S.voice?'checked':''} style="width:28px;height:28px"></div>
+ <div class="set"><b>${t('sBead')}</b><input type="checkbox" id="bf" ${S.beadFlash?'checked':''} style="width:28px;height:28px"></div>
+ <div class="set"><b>${t('sLang')}</b><div class="row"><button class="btn small ${S.lang==='en'?'pink':''}" id="le">English</button><button class="btn small ${S.lang==='pl'?'pink':''}" id="lp">Polski</button></div></div>
+ <div class="set"><b>${t('sVoiceSel')}</b><div class="row"><select id="vs" style="max-width:240px">${voicesFor(S.lang).sort((a,b)=>scoreVoice(b)-scoreVoice(a)).map(v=>`<option ${bestVoice()&&bestVoice().name===v.name?'selected':''}>${esc(v.name)}</option>`).join('')||'<option>—</option>'}</select><button class="btn small mint" id="vt">▶ ${t('test')}</button></div><small style="width:100%">${t('voiceHelp')}</small></div>
+ <div class="set"><b>${t('sRate')}: <span id="rv">${S.rate}</span></b><input type="range" min="0.5" max="1.4" step="0.1" value="${S.rate}" id="rt"></div>
+ </div>
+ <div class="card"><h3>${t('stats')}</h3>${rules.length?rules.map(heat).join(''):'—'}</div>
+ <div class="card"><h3>${t('hist')}</h3><div class="bars">${per.map(v=>`<div style="height:${v/mx*100}%"></div>`).join('')}</div>
+ <div class="row spread"><small>${days[0].slice(5)}</small><small>${days[13].slice(5)}</small></div></div>
+ <button class="btn small" id="rp">🗑 ${t('resetP')}</button>`);bindX();
+ const g=id=>document.getElementById(id);
+ g('nm').onchange=e=>{S.name=e.target.value.trim()||'Matylda';save();};
+ g('ls').onchange=e=>{S.lesson=e.target.value;save();};
+ const rng=(id,key,lab,f=Number)=>g(id).oninput=e=>{S[key]=f(e.target.value);g(lab).textContent=key==='speed'?S[key].toFixed(1):S[key];save();};
+ rng('st','steps','stv');rng('pb','problems','pbv');rng('sp','speed','spv');rng('wn','win','wv');rng('rt','rate','rv');
+ g('s1').onclick=()=>{S.strict=true;save();parentZone();};g('s0').onclick=()=>{S.strict=false;save();parentZone();};
+ g('bf').onchange=e=>{S.beadFlash=e.target.checked;save();};
+ g('vc').onchange=e=>{S.voice=e.target.checked;save();};
+ g('le').onclick=()=>{S.lang='en';document.documentElement.lang='en';save();parentZone();};g('lp').onclick=()=>{S.lang='pl';document.documentElement.lang='pl';save();parentZone();};
+ g('vs').onchange=e=>{S.voiceName=S.voiceName||{};S.voiceName[S.lang]=e.target.value;save();};
+ g('vt').onclick=()=>{try{speechSynthesis.cancel();}catch(e){}speak(t('voiceSample',{name:S.name}));};
+ g('rp').onclick=()=>{if(confirm(t('resetQ'))){Object.assign(S,{beads:0,colors:[],streak:0,lastDaily:null,daily:{date:null,done:[]},rules:{},history:[]});save();parentZone();}};
+}
+
+/* ================= boot ================= */
+document.documentElement.lang=S.lang;
+if('speechSynthesis'in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+home();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
